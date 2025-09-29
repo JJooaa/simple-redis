@@ -6,7 +6,7 @@ console.log("Logs from your program will appear here!");
 // Uncomment this block to pass the first stage
 const server: net.Server = net.createServer((connection: net.Socket) => {
   connection.on("data", () => {
-    connection.write("+PONG\r\n.")
+    connection.write("+PONG\r\n")
   })
   connection.on("close", () => {
     connection.end();

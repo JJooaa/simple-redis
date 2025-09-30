@@ -1,15 +1,92 @@
 import * as net from "net";
 
+// https://redis.io/docs/latest/develop/reference/protocol-spec/#arrays
+
+// Requests look like this to redis server: *1\r\n$4\r\nPING\r\n
 // You can use print statements as follows for debugging, they'll be visible when running tests.
 console.log("Logs from your program will appear here!");
 
-// Uncomment this block to pass the first stage
+const responseBulkString = (data: string) => {
+  return `$${data.length}\r\n${data}\r\n` as const;
+};
+
+const responseError = (data: string) => {
+  return `-ERR ${data}\r\n` as const;
+};
+
+const COMMANDS = ["ECHO", "SET", "GET", "INCR", "PING"] as const;
+
+const isValidCommand = (command: string) => {
+  const valid = COMMANDS.find((c) => c === command.toUpperCase());
+  if (valid) {
+    return { command: valid, isValid: true } as const;
+  }
+  return { command, isValid: false } as const;
+};
+
+// Current impl is simple; expects a full buffer and returns result as ["<command>", "foo", "bar"]
+const parseRedisRequest = (buffer: string) => {
+  const items = buffer.split("\r\n"); // [ "*1", "$4", "PING", "" ]
+  let result: string[] = [];
+
+  for (let i = 0; i < items.length; i++) {
+    const item = items[i];
+    if (!item) continue;
+
+    const prefix = items[i][0];
+
+    switch (prefix) {
+      case "*":
+        break;
+      case "$":
+        // const length = Number(items[i].slice(1));
+        // if (items[i + 1].length === length) {
+        //   result.push(items[i + 1]);
+        // }
+        result.push(items[i + 1]); // [$5, "hello"] -> "hello"
+        break;
+      case ":":
+        result.push(items[i].slice(1)); // [:12] -> returns 12
+        break;
+      default:
+        break;
+    }
+  }
+
+  return result;
+};
+
 const server: net.Server = net.createServer((connection: net.Socket) => {
-  connection.on("data", () => {
-    connection.write("+PONG\r\n")
-  })
+  connection.on("data", (buffer: Buffer) => {
+    const request = parseRedisRequest(buffer.toString());
+    const command = isValidCommand(request[0]);
+
+    if (!command.isValid) {
+      console.log(`${command.command} is NOT a valid command`);
+      return connection.write(responseError("Invalid command"));
+    }
+
+    switch (command.command) {
+      case "PING":
+        return connection.write(responseBulkString("PONG"));
+
+      case "ECHO":
+        const message = request[1];
+        if (!message) {
+          return connection.write(responseError("Missing ECHO argument."));
+        }
+        return connection.write(responseBulkString(message));
+
+      default:
+        const response = responseBulkString("hey");
+        console.log("Unhandled command");
+        return connection.write(response);
+    }
+  });
+
+  // Connection closed
   connection.on("close", () => {
-    connection.end();
+    console.log("Connection closed");
   });
 });
 

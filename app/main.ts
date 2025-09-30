@@ -14,6 +14,10 @@ const responseError = (data: string) => {
   return `-ERR ${data}\r\n` as const;
 };
 
+const responseSimpleString = (data: string) => {
+  return `+${data}\r\n` as const
+}
+
 const COMMANDS = ["ECHO", "SET", "GET", "INCR", "PING"] as const;
 
 const isValidCommand = (command: string) => {
@@ -68,17 +72,17 @@ const server: net.Server = net.createServer((connection: net.Socket) => {
 
     switch (command.command) {
       case "PING":
-        return connection.write(responseBulkString("PONG"));
+        return connection.write(responseSimpleString("PONG"));
 
       case "ECHO":
         const message = request[1];
         if (!message) {
           return connection.write(responseError("Missing ECHO argument."));
         }
-        return connection.write(responseBulkString(message));
+        return connection.write(responseSimpleString(message));
 
       default:
-        const response = responseBulkString("hey");
+        const response = responseError("Unhandled command");
         console.log("Unhandled command");
         return connection.write(response);
     }

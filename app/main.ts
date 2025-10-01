@@ -1,4 +1,5 @@
 import * as net from "net";
+import { getKey, setKey } from "./kvStore";
 
 // https://redis.io/docs/latest/develop/reference/protocol-spec/#arrays
 
@@ -6,7 +7,11 @@ import * as net from "net";
 // You can use print statements as follows for debugging, they'll be visible when running tests.
 console.log("Logs from your program will appear here!");
 
-const responseBulkString = (data: string) => {
+const responseNullBulkString = () => {
+  return "$-1\r\n";
+};
+
+const responseBulkString = (data: string | null) => {
   return `$${data.length}\r\n${data}\r\n` as const;
 };
 
@@ -15,8 +20,8 @@ const responseError = (data: string) => {
 };
 
 const responseSimpleString = (data: string) => {
-  return `+${data}\r\n` as const
-}
+  return `+${data}\r\n` as const;
+};
 
 const COMMANDS = ["ECHO", "SET", "GET", "INCR", "PING"] as const;
 
@@ -70,16 +75,30 @@ const server: net.Server = net.createServer((connection: net.Socket) => {
       return connection.write(responseError("Invalid command"));
     }
 
+    const args = request.slice(1); // [key, value]
+
     switch (command.command) {
       case "PING":
         return connection.write(responseSimpleString("PONG"));
 
       case "ECHO":
-        const message = request[1];
-        if (!message) {
+        if (!args[0]) {
           return connection.write(responseError("Missing ECHO argument."));
         }
-        return connection.write(responseSimpleString(message));
+        return connection.write(responseSimpleString(args[0]));
+
+      case "SET":
+        if (!args[0] || !args[1]) {
+          return connection.write(responseError("Missing key and or value."));
+        }
+        setKey(args[0], args[1]);
+        return connection.write(responseSimpleString("OK"));
+
+      case "GET":
+        if (!args[0]) return connection.write(responseError("Missing key"));
+        const value = getKey(args[0]);
+        if (!value) return connection.write(responseNullBulkString());
+        return connection.write(responseBulkString(value));
 
       default:
         const response = responseError("Unhandled command");

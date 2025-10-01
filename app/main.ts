@@ -1,5 +1,5 @@
 import * as net from "net";
-import { getKey, setKey } from "./kvStore";
+import { getEntry, rPushEntry, setEntry } from "./kvStore";
 
 // https://redis.io/docs/latest/develop/reference/protocol-spec/#arrays
 
@@ -23,7 +23,11 @@ const responseSimpleString = (data: string) => {
   return `+${data}\r\n` as const;
 };
 
-const COMMANDS = ["ECHO", "SET", "GET", "INCR", "PING"] as const;
+const responseInteger = (length: number) => {
+  return `:${length}\r\n`;
+};
+
+const COMMANDS = ["ECHO", "SET", "GET", "INCR", "PING", "RPUSH"] as const;
 
 const isValidCommand = (command: string) => {
   const valid = COMMANDS.find((c) => c === command.toUpperCase());
@@ -76,7 +80,10 @@ const server: net.Server = net.createServer((connection: net.Socket) => {
     }
 
     const args = request.slice(1); // [key, value, foo, bar]
+    console.log("------------------");
     console.log("ARGS:", args);
+    console.log("COMMAND", command.command);
+    console.log("------------------");
 
     switch (command.command) {
       case "PING": {
@@ -95,29 +102,51 @@ const server: net.Server = net.createServer((connection: net.Socket) => {
 
       case "SET": {
         const [key, value, option, optionValue] = args;
-
         if (!value || !key) {
           return connection.write(responseError("Missing key and or value."));
         }
 
-        setKey(key, value, option, optionValue);
+        setEntry(key, value, option, optionValue);
         return connection.write(responseSimpleString("OK"));
       }
 
       case "GET": {
         const [key] = args;
-
         if (!key) return connection.write(responseError("Missing key"));
 
-        const value = getKey(key);
+        const entry = getEntry(key);
+        if (!entry) return connection.write(responseNullBulkString());
+        if (entry.type !== "string") {
+          return connection.write(
+            responseError(
+              "WRONGTYPE Operation against a key holding the wrong kind of value"
+            )
+          );
+        }
 
-        if (!value) return connection.write(responseNullBulkString());
-        return connection.write(responseBulkString(value.value));
+        return connection.write(responseBulkString(entry.value));
+      }
+
+      case "RPUSH": {
+        const [key, value] = args;
+        if (!key || !value) {
+          return connection.write(responseError("Missing key and or value."));
+        }
+
+        const entry = rPushEntry(key, value);
+        if (!entry) {
+          return connection.write(
+            responseError(
+              "WRONGTYPE Operation against a key holding the wrong kind of value"
+            )
+          );
+        }
+
+        return connection.write(responseInteger(entry));
       }
 
       default: {
         console.log("Unhandled command");
-
         const response = responseError("Unhandled command");
         return connection.write(response);
       }

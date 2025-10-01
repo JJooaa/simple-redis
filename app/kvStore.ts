@@ -49,23 +49,23 @@ export const setEntry = (
 // - RPUSH should allow multiple values
 // - RPUSH should give the client proper error messages
 // - RPUSH should only be allowed to modify an existing entry if type === "list"
-export const rPushEntry = (key: string, value: string) => {
+export const rPushEntry = (key: string, values: string[]) => {
   const entry = getEntry(key);
 
   if (!entry) {
     kvStore.set(key, {
       type: "list",
-      value: [value],
+      value: [...values],
     });
 
-    return 1; // returns "length" of the array
+    return values.length;
   }
 
   if (entry.type === "string") {
     return;
   }
 
-  const newList = [...entry.value, value];
+  const newList = [...entry.value, ...values];
 
   kvStore.set(key, {
     type: "list",

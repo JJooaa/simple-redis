@@ -128,12 +128,14 @@ const server: net.Server = net.createServer((connection: net.Socket) => {
       }
 
       case "RPUSH": {
-        const [key, value] = args;
-        if (!key || !value) {
+        const [key, ...values] = args;
+
+        if (!key || !values) {
           return connection.write(responseError("Missing key and or value."));
         }
 
-        const entry = rPushEntry(key, value);
+        console.log("RPUSH ARGS AS VALUES HERE:", values);
+        const entry = rPushEntry(key, values);
         if (!entry) {
           return connection.write(
             responseError(

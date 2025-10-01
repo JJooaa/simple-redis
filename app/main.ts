@@ -11,7 +11,7 @@ const responseNullBulkString = () => {
   return "$-1\r\n";
 };
 
-const responseBulkString = (data: string | null) => {
+const responseBulkString = (data: string) => {
   return `$${data.length}\r\n${data}\r\n` as const;
 };
 
@@ -75,35 +75,52 @@ const server: net.Server = net.createServer((connection: net.Socket) => {
       return connection.write(responseError("Invalid command"));
     }
 
-    const args = request.slice(1); // [key, value]
+    const args = request.slice(1); // [key, value, foo, bar]
+    console.log("ARGS:", args);
 
     switch (command.command) {
-      case "PING":
+      case "PING": {
         return connection.write(responseSimpleString("PONG"));
+      }
 
-      case "ECHO":
-        if (!args[0]) {
+      case "ECHO": {
+        const [value] = args;
+
+        if (!value) {
           return connection.write(responseError("Missing ECHO argument."));
         }
-        return connection.write(responseSimpleString(args[0]));
 
-      case "SET":
-        if (!args[0] || !args[1]) {
+        return connection.write(responseSimpleString(args[0]));
+      }
+
+      case "SET": {
+        const [key, value, option, optionValue] = args;
+
+        if (!value || !key) {
           return connection.write(responseError("Missing key and or value."));
         }
-        setKey(args[0], args[1]);
+
+        setKey(key, value, option, optionValue);
         return connection.write(responseSimpleString("OK"));
+      }
 
-      case "GET":
-        if (!args[0]) return connection.write(responseError("Missing key"));
-        const value = getKey(args[0]);
+      case "GET": {
+        const [key] = args;
+
+        if (!key) return connection.write(responseError("Missing key"));
+
+        const value = getKey(key);
+
         if (!value) return connection.write(responseNullBulkString());
-        return connection.write(responseBulkString(value));
+        return connection.write(responseBulkString(value.value));
+      }
 
-      default:
-        const response = responseError("Unhandled command");
+      default: {
         console.log("Unhandled command");
+
+        const response = responseError("Unhandled command");
         return connection.write(response);
+      }
     }
   });
 

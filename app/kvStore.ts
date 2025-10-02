@@ -6,8 +6,8 @@ const kvStore = new Map<string, KvStoreValue>();
 
 export const getEntry = (key: string) => {
   let entry = kvStore.get(key);
-  
-  if (!entry || entry.type !== "string") return;
+
+  if (!entry) return;
 
   if (entry.expiresAt && entry.expiresAt < Date.now()) {
     deleteEntry(key);

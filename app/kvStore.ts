@@ -18,10 +18,10 @@ export const getEntry = (key: string) => {
 };
 
 export const getListEntry = (key: string, startIdx: string, endIdx: string) => {
-  let entry = kvStore.get(key);
+  let entry = getEntry(key);
 
   // If the list doesn't exist, an empty array is returned.
-  if (!entry || entry.type !== "list") return [];
+  if (!entry) return [];
 
   // If the start index is greater than or equal to the list's length, an empty array is returned.
   if (Number(startIdx) >= entry.value.length) return [];

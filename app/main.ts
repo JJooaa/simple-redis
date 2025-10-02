@@ -1,5 +1,5 @@
 import * as net from "net";
-import { getEntry, rPushEntry, setEntry } from "./kvStore";
+import { getEntry, getListEntry, rPushEntry, setEntry } from "./kvStore";
 
 // https://redis.io/docs/latest/develop/reference/protocol-spec/#arrays
 
@@ -27,7 +27,23 @@ const responseInteger = (length: number) => {
   return `:${length}\r\n`;
 };
 
-const COMMANDS = ["ECHO", "SET", "GET", "INCR", "PING", "RPUSH"] as const;
+const responseArray = (list: string[]) => {
+  let result = `*${list.length}\r\n`;
+  for (const item of list) {
+    result += responseBulkString(item);
+  }
+  return result;
+};
+
+const COMMANDS = [
+  "ECHO",
+  "SET",
+  "GET",
+  "INCR",
+  "PING",
+  "RPUSH",
+  "LRANGE",
+] as const;
 
 const isValidCommand = (command: string) => {
   const valid = COMMANDS.find((c) => c === command.toUpperCase());
@@ -134,7 +150,6 @@ const server: net.Server = net.createServer((connection: net.Socket) => {
           return connection.write(responseError("Missing key and or value."));
         }
 
-        console.log("RPUSH ARGS AS VALUES HERE:", values);
         const entry = rPushEntry(key, values);
         if (!entry) {
           return connection.write(
@@ -145,6 +160,17 @@ const server: net.Server = net.createServer((connection: net.Socket) => {
         }
 
         return connection.write(responseInteger(entry));
+      }
+
+      case "LRANGE": {
+        const [key, startIdx, endIdx] = args;
+        const list = getListEntry(key, startIdx, endIdx);
+
+        if (list.length === 0) {
+          return connection.write(responseArray([]));
+        }
+
+        return connection.write(responseArray(list));
       }
 
       default: {

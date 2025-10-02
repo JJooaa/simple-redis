@@ -5,16 +5,36 @@ type KvStoreValue =
 const kvStore = new Map<string, KvStoreValue>();
 
 export const getEntry = (key: string) => {
-  let value = kvStore.get(key);
+  let entry = kvStore.get(key);
+  
+  if (!entry || entry.type !== "string") return;
 
-  if (!value) return;
-
-  if (value.expiresAt && value.expiresAt < Date.now()) {
+  if (entry.expiresAt && entry.expiresAt < Date.now()) {
     deleteEntry(key);
     return;
   }
 
-  return value;
+  return entry;
+};
+
+export const getListEntry = (key: string, startIdx: string, endIdx: string) => {
+  let entry = kvStore.get(key);
+
+  // If the list doesn't exist, an empty array is returned.
+  if (!entry || entry.type !== "list") return [];
+
+  // If the start index is greater than or equal to the list's length, an empty array is returned.
+  if (Number(startIdx) >= entry.value.length) return [];
+
+  // If the stop index is greater than or equal to the list's length,
+  // the stop index is treated as the last element.
+  if (Number(endIdx) >= entry.value.length)
+    return entry.value.slice(Number(startIdx), entry.value.length);
+
+  // If the start index is greater than the stop index, an empty array is returned.
+  if (Number(startIdx) > Number(endIdx)) return [];
+
+  return entry.value.slice(Number(startIdx), Number(endIdx) + 1);
 };
 
 // TODO:
@@ -61,6 +81,7 @@ export const rPushEntry = (key: string, values: string[]) => {
     return values.length;
   }
 
+  // TODO: handle properly for WRONGTYPE
   if (entry.type === "string") {
     return;
   }

@@ -19,22 +19,20 @@ export const getEntry = (key: string) => {
 
 export const getListEntry = (key: string, startIdx: string, endIdx: string) => {
   let entry = getEntry(key);
+  let start = Number(startIdx);
+  let end = Number(endIdx);
 
   // If the list doesn't exist, an empty array is returned.
-  if (!entry) return [];
+  if (!entry || entry.type !== "list") return [];
 
-  // If the start index is greater than or equal to the list's length, an empty array is returned.
-  if (Number(startIdx) >= entry.value.length) return [];
+  // On negatives turn into positive numbers
+  if (end < 0) end = entry.value.length + end;
+  if (start < 0) start = entry.value.length + start;
 
-  // If the stop index is greater than or equal to the list's length,
-  // the stop index is treated as the last element.
-  if (Number(endIdx) >= entry.value.length)
-    return entry.value.slice(Number(startIdx), entry.value.length);
+  // On positive add 1
+  if (end >= 0) end = Number(endIdx) + 1;
 
-  // If the start index is greater than the stop index, an empty array is returned.
-  if (Number(startIdx) > Number(endIdx)) return [];
-
-  return entry.value.slice(Number(startIdx), Number(endIdx) + 1);
+  return entry.value.slice(start, end);
 };
 
 // TODO:

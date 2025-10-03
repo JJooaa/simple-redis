@@ -1,11 +1,5 @@
 import * as net from "net";
-import {
-  getEntry,
-  getListEntry,
-  pushEntry,
-  rPushEntry,
-  setEntry,
-} from "./kvStore";
+import { getEntry, getListEntry, pushEntry, setEntry } from "./kvStore";
 
 // https://redis.io/docs/latest/develop/reference/protocol-spec/#arrays
 
@@ -50,6 +44,7 @@ const COMMANDS = [
   "RPUSH",
   "LRANGE",
   "LPUSH",
+  "LLEN",
 ] as const;
 
 const isValidCommand = (command: string) => {
@@ -197,6 +192,13 @@ const server: net.Server = net.createServer((connection: net.Socket) => {
         }
 
         return connection.write(responseArray(list));
+      }
+
+      case "LLEN": {
+        const [key] = args;
+        const length = getEntry(key)?.value.length ?? 0;
+
+        return connection.write(responseInteger(length));
       }
 
       default: {

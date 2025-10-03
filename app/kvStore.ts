@@ -17,20 +17,22 @@ export const getEntry = (key: string) => {
   return entry;
 };
 
+// [ 0    1    2    3    4 ]
+// ["a", "b", "c", "d", "e"]
+// [-5   -4   -3   -2   -1 ]
 export const getListEntry = (key: string, startIdx: string, endIdx: string) => {
-  let entry = getEntry(key);
+  const entry = getEntry(key);
   let start = Number(startIdx);
   let end = Number(endIdx);
 
   // If the list doesn't exist, an empty array is returned.
   if (!entry || entry.type !== "list") return [];
 
-  // On negatives turn into positive numbers
-  if (end < 0) end = entry.value.length + end;
-  if (start < 0) start = entry.value.length + start;
+  if (start < 0) start += entry.value.length; // convert to positive
+  if (start < 0) start = 0; // if its longer than the list set to 0
 
-  // On positive add 1
-  if (end >= 0) end = Number(endIdx) + 1;
+  if (end < 0) end += entry.value.length; // convert to positive
+  if (end >= 0) end += 1; // On positive, add 1 for inclusive index
 
   return entry.value.slice(start, end);
 };

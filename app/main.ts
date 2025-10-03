@@ -97,8 +97,8 @@ const server: net.Server = net.createServer((connection: net.Socket) => {
 
     const args = request.slice(1); // [key, value, foo, bar]
     console.log("------------------");
-    console.log("ARGS:", args);
     console.log("COMMAND", command.command);
+    console.log("ARGS:", args);
     console.log("------------------");
 
     switch (command.command) {

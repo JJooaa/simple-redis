@@ -111,10 +111,12 @@ const server: net.Server = net.createServer((connection: net.Socket) => {
     console.log("------------------");
 
     switch (command.command) {
+      // pongs the ping
       case "PING": {
         return connection.write(responseSimpleString("PONG"));
       }
 
+      // echoes given argument
       case "ECHO": {
         const [value] = args;
 
@@ -125,6 +127,7 @@ const server: net.Server = net.createServer((connection: net.Socket) => {
         return connection.write(responseSimpleString(args[0]));
       }
 
+      // sets a value to string entry, and returns "OK"
       case "SET": {
         const [key, value, option, optionValue] = args;
         if (!value || !key) {
@@ -135,6 +138,7 @@ const server: net.Server = net.createServer((connection: net.Socket) => {
         return connection.write(responseSimpleString("OK"));
       }
 
+      // returns a string entry
       case "GET": {
         const [key] = args;
         if (!key) return connection.write(responseError("Missing key"));
@@ -152,6 +156,7 @@ const server: net.Server = net.createServer((connection: net.Socket) => {
         return connection.write(responseBulkString(entry.value));
       }
 
+      // appends values to a list, and returns the new length
       case "RPUSH": {
         const [key, ...values] = args;
 
@@ -171,6 +176,7 @@ const server: net.Server = net.createServer((connection: net.Socket) => {
         return connection.write(responseInteger(entry));
       }
 
+      // prepends values to a list, and returns the new length
       case "LPUSH": {
         const [key, ...values] = args;
 
@@ -179,6 +185,7 @@ const server: net.Server = net.createServer((connection: net.Socket) => {
         }
         const entry = pushEntry(key, values, "prepend");
 
+        // TODO: proper error handling for handling WRONGTYPES
         if (!entry) {
           return connection.write(
             responseError(
@@ -190,7 +197,7 @@ const server: net.Server = net.createServer((connection: net.Socket) => {
         return connection.write(responseInteger(entry));
       }
 
-      // returns a range of elements from [startIdx...endIDx] (endIdx is inclusive)
+      // returns a range of elements in a list from [startIdx...endIDx] (endIdx is inclusive)
       case "LRANGE": {
         const [key, startIdx, endIdx] = args;
         const list = getListEntry(key, startIdx, endIdx);

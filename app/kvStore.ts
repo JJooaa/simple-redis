@@ -103,6 +103,26 @@ export const pushEntry = (
   return newList.length;
 };
 
+/**
+ * Removes the first element in a list & returns it.
+ */
+export const lPopEntry = (key: string) => {
+  const entry = getEntry(key);
+
+  // We should handle: doesn't exist & WRONGTYPE error...
+  if (!entry || entry.type !== "list") return;
+
+  const list = entry.value;
+  const removedElement = list.shift(); // shift modifies the original array
+
+  kvStore.set(key, {
+    type: "list",
+    value: list,
+  });
+
+  return removedElement;
+};
+
 export const deleteEntry = (key: string) => {
   return kvStore.delete(key);
 };

@@ -1,5 +1,11 @@
 import * as net from "net";
-import { getEntry, getListEntry, pushEntry, setEntry } from "./kvStore";
+import {
+  getEntry,
+  getListEntry,
+  lPopEntry,
+  pushEntry,
+  setEntry,
+} from "./kvStore";
 
 // https://redis.io/docs/latest/develop/reference/protocol-spec/#arrays
 
@@ -45,6 +51,7 @@ const COMMANDS = [
   "LRANGE",
   "LPUSH",
   "LLEN",
+  "LPOP",
 ] as const;
 
 const isValidCommand = (command: string) => {
@@ -183,6 +190,7 @@ const server: net.Server = net.createServer((connection: net.Socket) => {
         return connection.write(responseInteger(entry));
       }
 
+      // returns a range of elements from [startIdx...endIDx] (endIdx is inclusive)
       case "LRANGE": {
         const [key, startIdx, endIdx] = args;
         const list = getListEntry(key, startIdx, endIdx);
@@ -194,11 +202,26 @@ const server: net.Server = net.createServer((connection: net.Socket) => {
         return connection.write(responseArray(list));
       }
 
+      // returns length of a list
       case "LLEN": {
         const [key] = args;
         const length = getEntry(key)?.value.length ?? 0;
 
         return connection.write(responseInteger(length));
+      }
+
+      // removes the first element in a list, and returns it
+      // returns "null bulk string" if the list is empty or doesn't exist
+      case "LPOP": {
+        const [key] = args;
+
+        const entry = lPopEntry(key);
+
+        if (!entry) {
+          return connection.write(responseNullBulkString());
+        }
+
+        return connection.write(responseBulkString(entry));
       }
 
       default: {

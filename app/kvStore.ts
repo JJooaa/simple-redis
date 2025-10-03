@@ -66,7 +66,6 @@ export const setEntry = (
 };
 
 // TODO:
-// - RPUSH should allow multiple values
 // - RPUSH should give the client proper error messages
 // - RPUSH should only be allowed to modify an existing entry if type === "list"
 export const pushEntry = (

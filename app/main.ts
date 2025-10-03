@@ -55,11 +55,7 @@ const COMMANDS = [
 ] as const;
 
 const isValidCommand = (command: string) => {
-  const valid = COMMANDS.find((c) => c === command.toUpperCase());
-  if (valid) {
-    return { command: valid, isValid: true } as const;
-  }
-  return { command, isValid: false } as const;
+  return COMMANDS.find((c) => c === command.toUpperCase());
 };
 
 // Current impl is simple; expects a full buffer and returns result as ["<command>", "foo", "bar"]
@@ -99,18 +95,18 @@ const server: net.Server = net.createServer((connection: net.Socket) => {
     const request = parseRedisRequest(buffer.toString());
     const command = isValidCommand(request[0]);
 
-    if (!command.isValid) {
-      console.log(`${command.command} is NOT a valid command`);
+    if (!command) {
+      console.log(`${command} is NOT a valid command`);
       return connection.write(responseError("Invalid command"));
     }
 
     const args = request.slice(1); // [key, value, foo, bar]
     console.log("------------------");
-    console.log("COMMAND", command.command);
+    console.log("COMMAND", command);
     console.log("ARGS:", args);
     console.log("------------------");
 
-    switch (command.command) {
+    switch (command) {
       // pongs the ping
       case "PING": {
         return connection.write(responseSimpleString("PONG"));

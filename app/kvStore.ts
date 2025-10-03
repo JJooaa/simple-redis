@@ -69,7 +69,11 @@ export const setEntry = (
 // - RPUSH should allow multiple values
 // - RPUSH should give the client proper error messages
 // - RPUSH should only be allowed to modify an existing entry if type === "list"
-export const rPushEntry = (key: string, values: string[]) => {
+export const pushEntry = (
+  key: string,
+  values: string[],
+  action: "prepend" | "append"
+) => {
   const entry = getEntry(key);
 
   if (!entry) {
@@ -86,7 +90,10 @@ export const rPushEntry = (key: string, values: string[]) => {
     return;
   }
 
-  const newList = [...entry.value, ...values];
+  const newList =
+    action === "append"
+      ? [...entry.value, ...values]
+      : [...values.reverse(), ...entry.value]; // OK, Redis?
 
   kvStore.set(key, {
     type: "list",

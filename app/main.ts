@@ -1,5 +1,11 @@
 import * as net from "net";
-import { getEntry, getListEntry, rPushEntry, setEntry } from "./kvStore";
+import {
+  getEntry,
+  getListEntry,
+  pushEntry,
+  rPushEntry,
+  setEntry,
+} from "./kvStore";
 
 // https://redis.io/docs/latest/develop/reference/protocol-spec/#arrays
 
@@ -43,6 +49,7 @@ const COMMANDS = [
   "PING",
   "RPUSH",
   "LRANGE",
+  "LPUSH",
 ] as const;
 
 const isValidCommand = (command: string) => {
@@ -150,7 +157,26 @@ const server: net.Server = net.createServer((connection: net.Socket) => {
           return connection.write(responseError("Missing key and or value."));
         }
 
-        const entry = rPushEntry(key, values);
+        const entry = pushEntry(key, values, "append");
+        if (!entry) {
+          return connection.write(
+            responseError(
+              "WRONGTYPE Operation against a key holding the wrong kind of value"
+            )
+          );
+        }
+
+        return connection.write(responseInteger(entry));
+      }
+
+      case "LPUSH": {
+        const [key, ...values] = args;
+
+        if (!key || !values) {
+          return connection.write(responseError("Missing key and or value."));
+        }
+        const entry = pushEntry(key, values, "prepend");
+
         if (!entry) {
           return connection.write(
             responseError(

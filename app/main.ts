@@ -215,13 +215,18 @@ const server: net.Server = net.createServer((connection: net.Socket) => {
 
       // removes the first element in a list, and returns it
       // returns "null bulk string" if the list is empty or doesn't exist
+      // can remove multiple elements
       case "LPOP": {
-        const [key] = args;
+        const [key, elements] = args;
 
-        const entry = lPopEntry(key);
+        const entry = lPopEntry(key, elements);
 
         if (!entry) {
           return connection.write(responseNullBulkString());
+        }
+
+        if (Array.isArray(entry)) {
+          return connection.write(responseArray(entry));
         }
 
         return connection.write(responseBulkString(entry));

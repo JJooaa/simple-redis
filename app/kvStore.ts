@@ -2,7 +2,7 @@ type KvStoreValue =
   | { type: "string"; value: string; expiresAt?: number }
   | { type: "list"; value: string[]; expiresAt?: number };
 
-const kvStore = new Map<string, KvStoreValue>();
+export const kvStore = new Map<string, KvStoreValue>();
 
 export const getEntry = (key: string) => {
   let entry = kvStore.get(key);
@@ -105,17 +105,16 @@ export const pushEntry = (
 /**
  * Removes the first element in a list & returns it.
  */
-export const lPopEntry = (key: string, elements?: string) => {
+export const popEntry = (key: string, elements?: string) => {
   const entry = getEntry(key);
 
   // We should handle: doesn't exist & WRONGTYPE error...
   if (!entry || entry.type !== "list") return;
 
   let currentList = entry.value;
-  
+
   // LPOP expects a return of array of elements which were removed
   let removed;
-
   if (elements) {
     const newList = currentList.slice(Number(elements));
     removed = currentList.filter((i) => !newList.includes(i));

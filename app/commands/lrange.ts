@@ -10,7 +10,7 @@ export const LRANGE = (args: string[]) => {
   const entry = getEntry(key);
 
   // If the list doesn't exist, an empty array is returned.
-  if (!entry || entry.type !== "list") return [];
+  if (!entry || entry.type !== "list") return RESP.array([]);
 
   let start = Number(startIdx);
   let end = Number(endIdx);

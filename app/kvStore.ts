@@ -17,54 +17,6 @@ export const getEntry = (key: string) => {
   return entry;
 };
 
-// [ 0    1    2    3    4 ]
-// ["a", "b", "c", "d", "e"]
-// [-5   -4   -3   -2   -1 ]
-export const getListEntry = (key: string, startIdx: string, endIdx: string) => {
-  const entry = getEntry(key);
-  let start = Number(startIdx);
-  let end = Number(endIdx);
-
-  // If the list doesn't exist, an empty array is returned.
-  if (!entry || entry.type !== "list") return [];
-
-  if (start < 0) start += entry.value.length; // convert to positive
-  if (start < 0) start = 0; // if its longer than the list set to 0
-
-  if (end < 0) end += entry.value.length; // convert to positive
-  if (end >= 0) end += 1; // On positive, add 1 for inclusive index
-
-  return entry.value.slice(start, end);
-};
-
-// TODO:
-// - SET should only be allowed to modify an existing entry if type === "string"
-export const setEntry = (
-  key: string,
-  value: string,
-  option?: string,
-  optionValue?: string
-) => {
-  let expirity: number | undefined;
-
-  if (option && optionValue) {
-    // EX = seconds
-    if (option.toUpperCase() === "EX") {
-      expirity = Date.now() + Number(optionValue) * 1000;
-    }
-    // PX = milliseconds
-    if (option.toUpperCase() === "PX") {
-      expirity = Date.now() + Number(optionValue);
-    }
-  }
-
-  return kvStore.set(key, {
-    type: "string",
-    value,
-    expiresAt: expirity,
-  });
-};
-
 // TODO:
 // - RPUSH should give the client proper error messages
 // - RPUSH should only be allowed to modify an existing entry if type === "list"

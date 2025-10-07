@@ -1,4 +1,4 @@
-import { setEntry } from "../kvStore";
+import { kvStore } from "../kvStore";
 import { RESP } from "../protocol";
 
 /**
@@ -11,6 +11,24 @@ export const SET = (args: string[]) => {
     return RESP.error("Missing key and or value.");
   }
 
-  setEntry(key, value, option, optionValue);
+  let expirity: number | undefined;
+
+  if (option && optionValue) {
+    // EX = seconds
+    if (option.toUpperCase() === "EX") {
+      expirity = Date.now() + Number(optionValue) * 1000;
+    }
+    // PX = milliseconds
+    if (option.toUpperCase() === "PX") {
+      expirity = Date.now() + Number(optionValue);
+    }
+  }
+
+  kvStore.set(key, {
+    type: "string",
+    value,
+    expiresAt: expirity,
+  });
+
   return RESP.simple("OK");
 };
